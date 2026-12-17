@@ -3,6 +3,8 @@
 #include <nlohmann/json.hpp>
 // #include "rclcpp/qos.hpp"
 #include <algorithm>
+#include <vector>
+#include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
 using std::placeholders::_1;
@@ -12,9 +14,9 @@ class ESP32Subscriber : public rclcpp::Node
 public:
     ESP32Subscriber() : Node("micro_ros_receiver")
     {
-        // auto qos = rclcpp::QoS(rclcpp::KeepLast(10));
-        // qos.reliable();
-       
+        auto qos = rclcpp::QoS(rclcpp::KeepLast(10))
+        .reliable()
+        .transient_local();
         // ===== Subscriber =====
         esp32_subscription_3 = this->create_subscription<std_msgs::msg::String>(
             "esp32_topic",
@@ -24,8 +26,9 @@ public:
 
         // ===== Publisher =====
         move_pub_ = this->create_publisher<std_msgs::msg::String>("/move_data", 10);
-        // move_pub_ = this->create_publisher<std_msgs::msg::String>("/move_data",qos);
         web_output_pub_ = this->create_publisher<std_msgs::msg::String>("/web_output", 10);
+        // publisher_ = this->create_publisher<std_msgs::msg::String>("/web_input", 10);
+        publisher_ = this->create_publisher<std_msgs::msg::String>("/web_input", qos);
     }
 
 private:
@@ -35,12 +38,32 @@ private:
         char command[64];
         int index = 0;
         int number = 0;
+        // int battery = 0;
         RCLCPP_INFO(this->get_logger(), "ESP32: '%s'", msg->data.c_str());
         
 
 
         sscanf(msg->data.c_str(), "%d,%d,%s", &index, &number, command);
         RCLCPP_INFO(this->get_logger(),"index=%d,number=%d, command=%s",index, number, command);
+
+        // publish_web_output(index, battery);
+
+        if(index == 1 && strcmp(command, "accident") == 0){
+            json control_main_data = {
+                {"mode", 1},
+                {"direction", 7},
+                {"speed", 50},
+                {"cars", {1, 2, 3, 4}},
+                {"test_param", 0},
+                {"start_time", 0},
+                {"long", 50},
+                {"width", 50}
+            };
+            std_msgs::msg::String msg;
+            msg.data = control_main_data.dump();
+            publisher_->publish(msg);
+            RCLCPP_INFO(this->get_logger(),"Publish /web_input: %s", msg.data.c_str());
+        }
 
         if(index == 1 && strcmp(command, "base_move_ok") == 0){
             state[index-1] = number;
@@ -52,11 +75,13 @@ private:
             state[index-1] = number;
         }
 
-        int min_number = std::min({state[2], state[3]});
+        int min_number = std::min({state[0],state[2],state[3]}); //這邊要記得改
+        // int min_number = std::min({state[0], state[1], state[2]}); //這邊要記得改
+        // int min_number = std::min({state[0], state[2]}); //這邊要記得改
 
         // if(number>min_number){
         //     return;
-        // }
+        // }sss
 
         if(index == 1 && strcmp(command, "end") == 0){
             state[index-1] = -1;
@@ -73,21 +98,15 @@ private:
         if(number == min_number){
             std_msgs::msg::String good;
             auto now = this->now();
-            double start_time = now.seconds() + 3.0;
+            double start_time = now.seconds() + 0.2;
             good.data = std::to_string(min_number) + "," + std::to_string(start_time);
             
             // 瘋狂傳遞資料
-            RCLCPP_INFO(this->get_logger(),"同步移動，開始時間 %.3f",start_time);
-            RCLCPP_INFO(this->get_logger(),"傳送資料 %.3f",good);
-            rclcpp::sleep_for(std::chrono::seconds(1));
+            // RCLCPP_INFO(this->get_logger(),"index %d, 同步移動，開始時間 %.3f",index,start_time);
+            rclcpp::sleep_for(std::chrono::milliseconds(100));
             move_pub_->publish(good);
-
-            // for (int i = 0; i < 100; i++){
-            //     move_pub_->publish(good);
-            //     rclcpp::sleep_for(std::chrono::milliseconds(20)); // 間隔20ms
-            // }
         }else{
-            RCLCPP_INFO(this->get_logger(),"min_number %d  number %d",min_number, number);
+            // RCLCPP_INFO(this->get_logger(),"min_number %d  number %d",min_number, number);
         }
         
         // else if(strcmp(command, "base_move_ok") == 0){
@@ -103,13 +122,12 @@ private:
     }
 
     // ===== publish function =====
-    void publish_web_output(const std::string &data)
+    void publish_web_output(int index, const std::string &data)
     {
         std_msgs::msg::String msg;
-        msg.data = data;
-
-        RCLCPP_INFO(this->get_logger(), "send to web: '%s'", msg.data.c_str());
-
+        // msg.data = data;
+        msg.data = std::to_string(index) + "," + data;
+        RCLCPP_INFO(this->get_logger(), "%d send to web: '%s'",index, msg.data.c_str());
         web_output_pub_->publish(msg);
     }
 
@@ -128,7 +146,19 @@ private:
     // ===== Publisher =====
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr move_pub_;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr web_output_pub_;
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher_;
     int state[4] = {-1, -1, -1, -1}; // -1未完成, 1完成
+
+    // struct ControlMainData {
+    //     int mode = 0;
+    //     std::vector<int> direction;
+    //     int speed = 50;
+    //     std::vector<int> cars;
+    //     int test_param = 0;
+    //     int start_time = 0;
+    //     int long_value = 50;
+    //     int width = 50;
+    // };
     // int min_number = 0;
 };
 

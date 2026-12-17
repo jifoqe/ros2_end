@@ -1,3 +1,4 @@
+# ros2 run camera_calibration cameracalibrator --size 9x6 --square 0.02 --ros-args --remap image:=/image_raw
 from launch import LaunchDescription
 from launch_ros.actions import Node
 from launch.actions import IncludeLaunchDescription

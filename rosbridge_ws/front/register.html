@@ -1,15 +1,95 @@
-<!-- http://localhost:8000/register.html -->
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>註冊帳號</title>
-    <link rel="stylesheet" href="Login.css">
+
+    <style>
+        body {
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .login-container {
+            width: 320px;
+            padding: 35px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .options {
+            margin-top: 20px;
+        }
+
+        .options a {
+            color: #3498db;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .options a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 
 <body>
 <div class="login-container">
     <h2>使用者註冊</h2>
+
     <form id="registerForm">
         <div class="input-group">
             <label>帳號：</label>
@@ -31,10 +111,13 @@
 
 <script>
     const form = document.getElementById("registerForm");
+
     form.addEventListener("submit", function (e) {
         e.preventDefault();
+
         const username = document.getElementById("username").value;
         const password = document.getElementById("password").value;
+
         fetch("http://localhost:3000/api/register", {
             method: "POST",
             headers: {
@@ -53,12 +136,12 @@
                 window.location.href = "Login.html";
             }
         })
-
         .catch(err => {
             console.error("註冊失敗：", err);
             alert("無法連線到伺服器");
         });
     });
 </script>
+
 </body>
 </html>

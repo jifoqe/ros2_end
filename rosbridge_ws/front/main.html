@@ -74,8 +74,8 @@
                     <br>
                     <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="1">畫線</button>
                     <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="2">畫矩形</button>
-                    <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="3">畫三角形</button>
-                    <button class="action-draw-btn-function secondary" onclick="draw_line(), selectMode_draw(this)" name="4">畫多邊形</button>
+                    <!-- <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="3">畫三角形</button>
+                    <button class="action-draw-btn-function secondary" onclick="draw_line(), selectMode_draw(this)" name="4">畫多邊形</button> -->
                     <!-- <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="5">移動</button>
                     <button class="action-draw-btn-function secondary" onclick="selectMode_draw(this)" name="6">旋轉</button> -->
 
@@ -118,11 +118,12 @@
             const localId = `local-pos-${machine.car_number}`;
             const targetId = `target-pos-${machine.car_number}`;
             const state = `status-${machine.car_number}`;
+            const battery = `battery-${machine.car_number}`;
 
             div.innerHTML = `
                 <p>機台 ${machine.car_number}</p>
                 <p>電量：</p>
-                <p>60%</p>
+                <p id="${battery}">60%</p>
                 <p>速度：</p>
                 <p>${machine.line_speed} m/s</p>
                 <p>角速度：</p>
@@ -241,7 +242,7 @@
             </div>
 
             <div class="card advanced-control-card">
-                <h2>距離測試</h2>
+                <h2>移動測試</h2>
                 <form id="velocity-form" onsubmit="event.preventDefault(); distance_test();">
                     <div class="form-group">
                         <label for="vehicle-select2">選擇車輛:</label>
@@ -271,6 +272,37 @@
                 </form>
             </div>
 
+            <!-- <div class="card advanced-control-card">
+                <h2>自動列隊</h2>
+                <form id="team-form" onsubmit="event.preventDefault(); distance_test();">
+                    <div class="form-group">
+                        <label for="team-select2">選擇車輛:</label>
+                        <select id="team-select2" name="team-select">
+                            <option value="1">車輛1</option>
+                            <option value="2">車輛2</option>
+                            <option value="3">車輛3</option>
+                            <option value="4">車輛4</option>
+                            <option value="5">全部</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="horizontal distance">水平距離:</label>
+                        <input type="number" id="horizontal distance" value="1" step="0.1" min="0" requirsssed>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="vertical distance">垂直距離:</label>
+                        <input type="number" id="vertical distance" value="0.0" step="0.1" required>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="reset" class="action-btn secondary">重設</button>
+                        <button type="submit" class="action-btn primary">自動列隊</button>
+                    </div>
+                </form>
+            </div> -->
+
             <div class="card function-selection-card">
                 <h2>功能模式選擇</h2>
                 <div class="button-group grid-2">
@@ -278,7 +310,7 @@
                     <!-- <button class="action-btn-function secondary" onclick="selectMode(this)" name="2">定點移動</button> -->
                     <button class="action-btn-function secondary" onclick="selectMode(this)" name="3">繪圖控制</button>
                     <button class="action-btn-function secondary" onclick="selectMode(this)" name="4">移動測試</button>
-                    <button class="action-btn-function secondary" onclick="selectMode(this)" name="5">群控</button>
+                    <button class="action-btn-function secondary" onclick="selectMode(this)" name="5">座標控制</button>
                     <button class="action-btn-function secondary" onclick="selectMode(this), function_init()" name="6">初始化</button>
                     
                 </div>
@@ -359,6 +391,8 @@
         cars: [],     // 控制哪些車
         test_param: 0,      //測試參數
         start_time: 0, //指令開始時間
+        long:50 ,
+        width:50 ,
     };
 
     //功能四 參數控制移動
@@ -486,31 +520,40 @@
 
         // 訂閱並接收資料
         sub.subscribe((msg) => {
-            console.log("收到來自 esp32 的訊息:", msg.data); //回傳資料車號,功能
+            console.log("收到來自 esp32 的訊息:", msg.data); //回傳資料車號,電壓
 
             // 你要在畫面更新也可以，例如：
             const outputDiv = document.getElementById("ros-output");
             if (outputDiv) {
                 outputDiv.innerText = msg.data;
             }
-            const car_number = msg.data[0];//車號
-            const car_function = msg.data[1];//功能
+            const parts = msg.data.split(",");
+
+            if (parts.length !== 2) {
+                console.error("資料格式錯誤:", msg.data);
+                return;
+            }
+            const car_number = parts[0];//車號
+            // const car_function = parts[1];//功能
+            const battery = parts[1];//電壓
+            const div_battery = document.getElementById(`battery-${car_number}`);
             const state = document.getElementById(`status-${car_number}`);
             const localId = document.getElementById(`local-pos-${car_number}`);
-            console.log("car_number:", car_number, "car_function:", car_function, "state:", state, "localId:", localId);
+            console.log("car_number:", car_number, "battery:", battery, "state:", state, "localId:", localId);
 
+            div_battery.innerText = battery;
             //初始化
-            if(car_function == 1){
-                state.innerText = "完成";
-            }else if(car_function == 2){
-                state.innerText = "失敗";
-            }else if(car_function == 3){
-                state.innerText = "移動中";
-            }else if(car_function == 4){
-                state.innerText = "沒電了";
-            }else if(car_function == 5){
-                state.innerText = "初始畫中";
-            }
+            // if(car_function == 1){
+            //     state.innerText = "完成";
+            // }else if(car_function == 2){
+            //     state.innerText = "失敗";
+            // }else if(car_function == 3){
+            //     state.innerText = "移動中";
+            // }else if(car_function == 4){
+            //     state.innerText = "沒電了";
+            // }else if(car_function == 5){
+            //     state.innerText = "初始畫中";
+            // }
         });
 
         let carData = {};
@@ -520,10 +563,10 @@
         let scale_number_x;
         let scale_number_base;
         // id 0 的座標
-        // const init_car_x = 166;
-        // const init_car_y = 45;
-        const init_car_x = 177;
-        const init_car_y = 35;
+        const init_car_x = 175;
+        const init_car_y = 80;
+        // const init_car_x = 177;
+        // const init_car_y = 35;
         camera_position_data.subscribe((msg) => {
             const parts = msg.data.split(",");  // ["id", "x_cm", "y_cm", "yaw_deg", "u_pixel", "v_pixel"]
 
@@ -549,14 +592,14 @@
                 const web_mouse_x = document.getElementById(`mouse_x`);
                 const web_mouse_y = document.getElementById(`mouse_y`);
                 //id=0 11的值
-                // const mouse_x_zero = 166;s
-                // const mouse_x_eleven = 292;
-                const mouse_x_zero = 85;
-                const mouse_x_eleven = 707;
+                const mouse_x_zero = 175;
+                const mouse_x_eleven = 310;
+                // const mouse_x_zero = 85;
+                // const mouse_x_eleven = 707;
                 const web_diffrence = mouse_x_eleven - mouse_x_zero;
 
                 // 比例轉換 162.5 33.2
-                scale_number_x = web_diffrence/165;
+                scale_number_x = web_diffrence/33.2;
                 scale_number_base = 5*scale_number_x; //繪圖一格的大小18.154
                 // console.log("scale_number_base:", scale_number_base);
             }
@@ -859,8 +902,8 @@
                     for (let i = 1; i < 6; i++) {
                         if (!carData[i]) continue;
 
-                        const originX = carData[i].x * scale_number_x +init_car_x;
-                        const originY = -carData[i].y * scale_number_x +init_car_y;
+                        const originX = carData[i].x * scale_number_x +init_car_x; //121.4*4+111
+                        const originY = carData[i].y * scale_number_x +init_car_y; //21.1*4+252
                         // const originY = -410;
 
                         const dist = Math.hypot(x - originX, y - originY);
@@ -1184,10 +1227,18 @@
             for (let i = 1; i < 5; i++) {
                 if (!carData[i]) continue;
                 const originX = carData[i].x * scale_number_x+init_car_x;
-                const originY = -carData[i].y * scale_number_x+init_car_y;
-                // const originY = 410;
-                console.log("測試x",-carData[i].y);
-                console.log("id:", i,originX, " ", originY);
+                const originY = carData[i].y * scale_number_x+init_car_y; //這邊
+                // const originY = 100;
+                // console.log("測試x",-carData[i].y);
+                // console.log("id:", i,originX, " ", originY);
+                console.log(
+                    "Car", i,
+                    "x =", carData[i].x,
+                    "y =", carData[i].y,
+                    "scale =", scale_number_x,
+                    "init =", init_car_x, init_car_y,
+                    "=> canvas =", originX, originY
+                );
 
                 // 畫原點
                 ctx.fillStyle = "red";

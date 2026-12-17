@@ -49,6 +49,18 @@ ament_target_dependencies(web_sub rclcpp std_msgs)
 add_executable(image_subscriber src/image_subscriber.cpp)
 ament_target_dependencies(image_subscriber rclcpp sensor_msgs cv_bridge OpenCV)
 
+#測試
+add_executable(test_position_pub src/test_position_pub.cpp)
+ament_target_dependencies(test_position_pub
+  rclcpp
+  std_msgs
+)
+
+install(TARGETS
+  test_position_pub
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 #麥克那母輪
 # add_library(gazebo_mecanum_drive SHARED src/gazebo_mecanum_drive.cpp)
 
