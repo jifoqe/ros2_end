@@ -124,18 +124,11 @@
                 <p>機台 ${machine.car_number}</p>
                 <p>電量：</p>
                 <p id="${battery}">60%</p>
-                <p>速度：</p>
-                <p>${machine.line_speed} m/s</p>
-                <p>角速度：</p>
-                <p>${machine.angle_speed} m/s</p>
                 <p>當前位置：</p>
                 <p id="${localId}">(11,-02,0)</p>
-                <p>目標位置：</p>
-                <p id="${targetId}" onclick="editTarget('${targetId}')"> 設定目標 </p>
                 <p>狀態：</p>
                 <p id="${state}"> 無資料 </p>
                 <div class="machine-actions-group">
-                    <button class="action-btn primary" onclick="startMoving(${machine.car_number}, '${localId}', '${targetId}')">出發</button>
                     <button class="action-btn danger" onclick="emergencyStop(${machine.car_number})">緊急停止</button>
                 </div>
             `;
