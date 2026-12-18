@@ -38,13 +38,20 @@ private:
         char command[64];
         int index = 0;
         int number = 0;
-        // int battery = 0;
+        int battery = 0;
+        int status = 0;
         RCLCPP_INFO(this->get_logger(), "ESP32: '%s'", msg->data.c_str());
         
 
-
         sscanf(msg->data.c_str(), "%d,%d,%s", &index, &number, command);
         RCLCPP_INFO(this->get_logger(),"index=%d,number=%d, command=%s",index, number, command);
+        if (command[0] == '(') {
+            if (sscanf(command, "(%d,%d)", &status, &battery) == 2) {
+                publish_web_output(index, std::to_string(status) + "," + std::to_string(battery));
+                // 車號/狀態/電量
+            }
+            return;   // 狀態訊息到這裡就結束，不要往下觸發同步移動
+        }
 
         // publish_web_output(index, battery);
 

@@ -156,8 +156,7 @@
         
 
         <section class="control-panel-section">
-
-            <div class="card basic-control-card" style="display: none;" id="shape_control_card">
+            <!-- <div class="card basic-control-card" style="display: none;" id="shape_control_card">
                 <h2>三角形與正方形</h2>
                 <div>
                     <label><input type="radio" name="shape" value="square"></label>
@@ -203,15 +202,13 @@
                         </tr>
                     </tbody>
 
-                    <tbody id="historyTbody"> <!-- 加 id -->
-                    
+                    <tbody id="historyTbody">
                         <tr>
                             <td colspan="5" style="text-align:center;">載入中...</td>
                         </tr>
-                    
                     </tbody>
                 </table>
-            </div>
+            </div> -->
 
             <div class="card basic-control-card"  style="display:none;" id="settings_control_card">
                 <h2>設定</h2>
@@ -424,6 +421,10 @@
         const msg = new ROSLIB.Message({
             data: JSON.stringify(control_mian_data)
         });
+        for (const num of control_mian_data.cars) {
+            const state = document.getElementById(`status-${num}`);
+            state.innerText = "移動中";
+        }
         pub.publish(msg);
         control_mian_data.cars = [];
     }
@@ -440,10 +441,10 @@
         // carData[3] = { x: 20, y: 25, yaw: 0 };
         // carData[4] = { x: 25, y: 25, yaw: 0 };
         //測試資料
-        carData[1] = { x: 20, y: 10, yaw: 0 };
-        carData[2] = { x: 25, y: 10, yaw: 0 };
-        carData[3] = { x: 30, y: 25, yaw: 0 };
-        carData[4] = { x: 25, y: 40, yaw: 0 };
+        // carData[1] = { x: 20, y: 10, yaw: 0 };
+        // carData[2] = { x: 25, y: 10, yaw: 0 };
+        // carData[3] = { x: 30, y: 25, yaw: 0 };
+        // carData[4] = { x: 25, y: 40, yaw: 0 };
         
         const team_select = document.getElementById("team-select").value;
         const horizontal_distance = parseFloat(document.getElementById("horizontal distance").value);
@@ -526,6 +527,8 @@
             const msg = new ROSLIB.Message({
                 data: JSON.stringify(control_mian_data)
             });
+            const state = document.getElementById(`status-${i}`);
+            state.innerText = "移動中";
             pub.publish(msg);
             control_mian_data.cars = [];
         };
@@ -634,13 +637,13 @@
             }
             const parts = msg.data.split(",");
 
-            if (parts.length !== 2) {
+            if (parts.length !== 3) {
                 console.error("資料格式錯誤:", msg.data);
                 return;
             }
             const car_number = parts[0];//車號
-            // const car_function = parts[1];//功能
-            const battery = parts[1];//電壓
+            const car_function = parts[1];//功能
+            const battery = parts[2];//電壓
             const div_battery = document.getElementById(`battery-${car_number}`);
             const state = document.getElementById(`status-${car_number}`);
             const localId = document.getElementById(`local-pos-${car_number}`);
@@ -648,17 +651,17 @@
 
             div_battery.innerText = battery;
             //初始化
-            // if(car_function == 1){
-            //     state.innerText = "完成";
-            // }else if(car_function == 2){
-            //     state.innerText = "失敗";
-            // }else if(car_function == 3){
-            //     state.innerText = "移動中";
-            // }else if(car_function == 4){
-            //     state.innerText = "沒電了";
-            // }else if(car_function == 5){
-            //     state.innerText = "初始畫中";
-            // }
+            if(car_function == 1){
+                state.innerText = "完成";
+            }else if(car_function == 2){
+                state.innerText = "失敗";
+            }else if(car_function == 3){
+                state.innerText = "移動中";
+            }else if(car_function == 4){
+                state.innerText = "沒電了";
+            }else if(car_function == 5){
+                state.innerText = "初始畫中";
+            }
         });
 
         
@@ -668,8 +671,8 @@
         let scale_number_x;
         let scale_number_base;
         // id 0 的座標
-        const init_car_x = 175;
-        const init_car_y = 80;
+        const init_car_x = 123;
+        const init_car_y = 70;
         // const init_car_x = 177;
         // const init_car_y = 35;
         camera_position_data.subscribe((msg) => {
@@ -697,8 +700,8 @@
                 const web_mouse_x = document.getElementById(`mouse_x`);
                 const web_mouse_y = document.getElementById(`mouse_y`);
                 //id=0 11的值
-                const mouse_x_zero = 175;
-                const mouse_x_eleven = 310;
+                const mouse_x_zero = 123;
+                const mouse_x_eleven = 255;
                 // const mouse_x_zero = 85;
                 // const mouse_x_eleven = 707;
                 const web_diffrence = mouse_x_eleven - mouse_x_zero;
@@ -754,10 +757,15 @@
             for (let i = 0; i < car_number.length; i++) {
                 control_mian_data.cars.push(car_number[i]);
             }
-            send_synchronous();
+            // send_synchronous();
             const msg = new ROSLIB.Message({
                 data: JSON.stringify(control_mian_data)
             });
+
+            for (const num of car_number) {
+                const state = document.getElementById(`status-${num}`);
+                state.innerText = "移動中";
+            }
             
             pub.publish(msg);
             console.log("已發送:", msg);
@@ -790,54 +798,55 @@
             target.innerText = "(" + value + ")";
         }
 
-        function startMoving(car_number, local, goal) {
-            if (newString != "2") {
-                alert("只有功能二才能使用");
-                return;
-            }
+        // function startMoving(car_number, local, goal) {
+        //     if (newString != "2") {
+        //         alert("只有功能二才能使用");
+        //         return;
+        //     }
 
-            const local_position = document.getElementById(local);
-            const goal_position = document.getElementById(goal);
+        //     const local_position = document.getElementById(local);
+        //     const goal_position = document.getElementById(goal);
 
-            if (goal_position.innerText.trim() === "設定目標") {
-                alert("請先設定目標");
-                return;
-            }
+        //     if (goal_position.innerText.trim() === "設定目標") {
+        //         alert("請先設定目標");
+        //         return;
+        //     }
 
-            const localText = local_position.innerText.trim();
-            const goalText = goal_position.innerText.trim();
+        //     const localText = local_position.innerText.trim();
+        //     const goalText = goal_position.innerText.trim();
 
-            // 整理資料
-            function extractXY(text) {
-                const match = text.match(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/);
-                return [parseInt(match[1]), parseInt(match[2]), parseInt(match[3])];
-            }
+        //     // 整理資料
+        //     function extractXY(text) {
+        //         const match = text.match(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/);
+        //         return [parseInt(match[1]), parseInt(match[2]), parseInt(match[3])];
+        //     }
 
-            const [lx, ly, la] = extractXY(localText);
-            const [gx, gy, ga] = extractXY(goalText);
+        //     const [lx, ly, la] = extractXY(localText);
+        //     const [gx, gy, ga] = extractXY(goalText);
 
-            // 正負好轉換
-            function encode(n) {
-                const sign = n >= 0 ? "0" : "1";     // 正 = 0, 負 = 1
-                let absNum = Math.abs(n);           // 絕對值
-                // 轉成兩位數，不足補 0
-                absNum = absNum.toString().padStart(3, '0');
+        //     // 正負好轉換
+        //     function encode(n) {
+        //         const sign = n >= 0 ? "0" : "1";     // 正 = 0, 負 = 1
+        //         let absNum = Math.abs(n);           // 絕對值
+        //         // 轉成兩位數，不足補 0
+        //         absNum = absNum.toString().padStart(3, '0');
 
-                return sign + absNum;               // e.g. "0" + "01" → "001"
-            }
+        //         return sign + absNum;               // e.g. "0" + "01" → "001"
+        //     }
 
-            const code =
-                newString +
-                String(car_number) +   // 車號
-                encode(lx) + encode(ly) + encode(la) +
-                encode(gx) + encode(gy) + encode(ga);
+        //     const code =
+        //         newString +
+        //         String(car_number) +   // 車號
+        //         encode(lx) + encode(ly) + encode(la) +
+        //         encode(gx) + encode(gy) + encode(ga);
 
-            send_synchronous();
-            const msg = new ROSLIB.Message({ data: code });
-            pub.publish(msg);
+        //     send_synchronous();
+        //     const msg = new ROSLIB.Message({ data: code });
+            
+        //     pub.publish(msg);
 
-            console.log("已發送:", code);
-        }
+        //     console.log("已發送:", code);
+        // }
 
         //暫停功能
         function emergencyStop(car_number){
@@ -846,6 +855,8 @@
             
             send_synchronous();
             const msg = new ROSLIB.Message({ data: newString });
+            const state = document.getElementById(`status-${car_number}`);
+            state.innerText = "中斷";
             pub.publish(msg);
             console.log("已發送:", newString);
             newString = "1";
@@ -1253,6 +1264,12 @@
             const msg = new ROSLIB.Message({
                 data: JSON.stringify(control_mian_data)
             });
+
+            // 測試中
+            for (const num of car_number) {
+                const state = document.getElementById(`status-${num}`);
+                state.innerText = "移動中";
+            }
             pub.publish(msg);
             console.log("已傳給 ROS:", control_mian_data);
             control_mian_data = {
@@ -1737,6 +1754,10 @@
 
             send_synchronous();
             const msg = new ROSLIB.Message({ data: String(total_car_date) });
+            for (const num of car_number) {
+                const state = document.getElementById(`status-${num}`);
+                state.innerText = "移動中";
+            }
             pub.publish(msg);
             console.log("3已發送:", total_car_date);
         }
@@ -1762,6 +1783,10 @@
         function draw_init() {
             send_synchronous();
             const msg = new ROSLIB.Message({ data: String(123) });
+            for (const num of car_number) {
+                const state = document.getElementById(`status-${num}`);
+                state.innerText = "移動中";
+            }
             pub.publish(msg);
         }
 
