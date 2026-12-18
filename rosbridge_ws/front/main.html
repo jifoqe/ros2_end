@@ -272,17 +272,16 @@
                 </form>
             </div>
 
-            <!-- <div class="card advanced-control-card">
+            <div class="card advanced-control-card">
                 <h2>自動列隊</h2>
-                <form id="team-form" onsubmit="event.preventDefault(); distance_test();">
+                <form id="velocity-form" onsubmit="event.preventDefault(); auto_move();">
                     <div class="form-group">
-                        <label for="team-select2">選擇車輛:</label>
-                        <select id="team-select2" name="team-select">
+                        <label for="team-select">選擇車輛:</label>
+                        <select id="team-select" name="team-select">
                             <option value="1">車輛1</option>
                             <option value="2">車輛2</option>
                             <option value="3">車輛3</option>
                             <option value="4">車輛4</option>
-                            <option value="5">全部</option>
                         </select>
                     </div>
 
@@ -301,17 +300,17 @@
                         <button type="submit" class="action-btn primary">自動列隊</button>
                     </div>
                 </form>
-            </div> -->
+            </div>
 
             <div class="card function-selection-card">
                 <h2>功能模式選擇</h2>
                 <div class="button-group grid-2">
                     <button class="action-btn-function secondary" onclick="selectMode(this)" name="1">基礎方向控制</button>
                     <!-- <button class="action-btn-function secondary" onclick="selectMode(this)" name="2">定點移動</button> -->
+                    <button class="action-btn-function secondary" onclick="selectMode(this)" name="2">座標控制</button>
                     <button class="action-btn-function secondary" onclick="selectMode(this)" name="3">繪圖控制</button>
                     <button class="action-btn-function secondary" onclick="selectMode(this)" name="4">移動測試</button>
-                    <button class="action-btn-function secondary" onclick="selectMode(this)" name="5">座標控制</button>
-                    <button class="action-btn-function secondary" onclick="selectMode(this), function_init()" name="6">初始化</button>
+                    <button class="action-btn-function secondary" onclick="selectMode(this), function_init()" name="5">初始化</button>
                     
                 </div>
             </div>
@@ -382,6 +381,7 @@
     /* ========================================= */
     /* 全域參數*/
     /* ========================================= */
+    let carData = {};
     let newString = "";
     let draw_function = "";
     let control_mian_data = {
@@ -391,6 +391,7 @@
         cars: [],     // 控制哪些車
         test_param: 0,      //測試參數
         start_time: 0, //指令開始時間
+        auto_move: [],
         long:50 ,
         width:50 ,
     };
@@ -426,6 +427,110 @@
         pub.publish(msg);
         control_mian_data.cars = [];
     }
+
+    //功能2 自動列隊
+    function auto_move(){
+        if (newString!="2"){
+            alert("只有功能二才能使用")
+            return
+        }
+        //測試資料
+        // carData[1] = { x: 20, y: 10, yaw: 0 };
+        // carData[2] = { x: 25, y: 10, yaw: 0 };
+        // carData[3] = { x: 20, y: 25, yaw: 0 };
+        // carData[4] = { x: 25, y: 25, yaw: 0 };
+        //測試資料
+        carData[1] = { x: 20, y: 10, yaw: 0 };
+        carData[2] = { x: 25, y: 10, yaw: 0 };
+        carData[3] = { x: 30, y: 25, yaw: 0 };
+        carData[4] = { x: 25, y: 40, yaw: 0 };
+        
+        const team_select = document.getElementById("team-select").value;
+        const horizontal_distance = parseFloat(document.getElementById("horizontal distance").value);
+        const vertical_distance = parseFloat(document.getElementById("vertical distance").value);
+        console.log("team-select:", team_select);
+        
+        let targets = [];
+        let car_base = team_select; 
+
+        //算出四個座標
+        //換算移動距離
+        //分配任務
+        //傳給esp32
+        let square_distance = [];
+        if(car_base == 1){
+            let base_x = carData[car_base].x;
+            let base_y = carData[car_base].y;
+            let target_x = base_x + horizontal_distance;
+            let target_y = base_y + vertical_distance;
+            square_distance =[
+                {x: base_x, y: base_y}, // 車輛1
+                {x: target_x, y: base_y}, // 車輛2
+                {x: base_x, y: target_y},  // 車輛3
+                {x: target_x, y: target_y} // 車輛4
+            ];
+        }if(car_base == 2){
+            let base_x = carData[car_base].x;
+            let base_y = carData[car_base].y;
+            let target_x = base_x - horizontal_distance;
+            let target_y = base_y + vertical_distance;
+            square_distance =[
+                {x: target_x, y: base_y}, // 車輛1
+                {x: base_x, y: base_y}, // 車輛2
+                {x: target_x, y: target_y}, // 車輛3
+                {x: base_x, y: target_y}  // 車輛4
+            ];
+        }if(car_base == 3){
+            let base_x = carData[car_base].x;
+            let base_y = carData[car_base].y;
+            let target_x = base_x + horizontal_distance;
+            let target_y = base_y - vertical_distance;
+            square_distance =[
+                {x: base_x, y: target_y},  // 車輛1
+                {x: target_x, y: target_y}, // 車輛2
+                {x: base_x, y: base_y}, // 車輛3
+                {x: target_x, y: base_y}, // 車輛4
+            ];
+        }if(car_base == 4){
+            let base_x = carData[car_base].x;
+            let base_y = carData[car_base].y;
+            let target_x = base_x - horizontal_distance;
+            let target_y = base_y - vertical_distance;
+            square_distance =[
+                {x: target_x, y: target_y}, // 車輛1
+                {x: base_x, y: target_y},  // 車輛2
+                {x: target_x, y: base_y}, // 車輛3
+                {x: base_x, y: base_y}, // 車輛4
+            ];
+        }
+
+        console.log("square_distance:", square_distance);
+         
+        for(let i=1;i<5;i++){
+            if(i == car_base){
+                continue;SSSS
+            }
+            control_mian_data.cars = [String(i)]; 
+            control_mian_data.mode = 2;//測試功能
+            let move_x = 0;
+            let move_y = 0;
+            move_x = square_distance[i-1].x - carData[i].x;
+            move_y = square_distance[i-1].y - carData[i].y;
+
+            control_mian_data.auto_move = [
+                { direction: move_x < 0 ? 3 : 4, dist: Math.abs(move_x) }, // 3=左 4=右，單位 cm
+                { direction: move_y < 0 ? 1 : 2, dist: Math.abs(move_y) }, // 1=後 2=前
+            ];
+            console.log("distance_test data:", control_mian_data);
+
+            const msg = new ROSLIB.Message({
+                data: JSON.stringify(control_mian_data)
+            });
+            pub.publish(msg);
+            control_mian_data.cars = [];
+        };
+    }
+
 
     function sendVelocityControl() {
         const vehicleSelect = document.getElementById("vehicle-select").value;
@@ -556,7 +661,7 @@
             // }
         });
 
-        let carData = {};
+        
         let special_car_x;
         let special_car_y;
         let scale_number;
@@ -969,7 +1074,7 @@
 
         // 放開滑鼠 → 停止畫 + 確認送出
         document.addEventListener("mouseup", () => {
-            console.log('放開了', drawPoints);
+            // console.log('放開了', drawPoints);
             ctx.beginPath();
             if (drawing == false){
                 return;
